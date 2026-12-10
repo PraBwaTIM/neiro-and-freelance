@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniParser — Панель управления</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #1b2434;
+      --border: #273247;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      padding: 6px 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .brand span.dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active { background: var(--accent); color: #fff; }
+    main {
+      padding: 28px 32px;
+      max-width: 1280px;
+      width: 100%;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 24px; font-weight: 700; }
+    h2 { margin: 0 0 14px; font-size: 17px; font-weight: 600; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn.secondary:hover { border-color: var(--accent); }
+    .btn.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .btn.danger:hover { background: rgba(239, 68, 68, 0.28); }
+    .btn.sm { padding: 5px 10px; font-size: 12px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .grid-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+    .badge.error { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+    .badge.idle { background: rgba(139, 155, 180, 0.15); color: var(--muted); }
+    .badge.info { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .field small { font-size: 11px; color: var(--muted); }
+    input, select, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      z-index: 999;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .hint {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #bfdbfe;
+      margin-bottom: 16px;
+    }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .display-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+    .chip-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip-check input { width: auto; margin: 0; }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .brand { border-bottom: none; margin-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand"><span class="dot"></span> OmniParser</div>
+    <button class="nav-btn active admin-only" data-tab="dashboard">📊 Обзор</button>
+    <button class="nav-btn admin-only" data-tab="sources">🔌 Источники</button>
+    <button class="nav-btn admin-only" data-tab="vk-clients">👥 Пользователи (VK)</button>
+    <button class="nav-btn" data-tab="items">📰 Лента товаров</button>
+    <button class="nav-btn" data-tab="logs">📜 Логи публикаций</button>
+    <button class="nav-btn user-only" data-tab="my-settings" style="display:none;">⚙️ Мои настройки</button>
+    <button class="nav-btn admin-only" data-tab="settings">⚙️ Настройки системы</button>
+    <div id="sidebar-user" style="margin-top:auto; padding-top:14px; border-top:1px solid var(--border); font-size:12px;"></div>
+  </aside>
+
+  <main>
+    <!-- ОБЗОР -->
+    <section id="tab-dashboard" class="tab active">
+      <div class="header-row">
+        <h1>Обзор системы</h1>
+        <button class="btn" onclick="runAllSources(this)">▶ Запустить все активные источники</button>
+      </div>
+      <div class="grid-stats" id="stats-grid"></div>
+      <div class="card">
+        <div class="header-row" style="margin-bottom:12px;">
+          <h2 style="margin:0;">Последние собранные записи</h2>
+          <div class="actions">
+            <button class="btn sm secondary" onclick="reparseAllItems(this)">🔄 Обновить фото и цены</button>
+            <button class="btn sm secondary" onclick="document.querySelector('[data-tab=items]').click()">Все объявления (по страницам) →</button>
+          </div>
+        </div>
+        <div id="dash-items"></div>
+      </div>
+    </section>
+
+    <!-- ИСТОЧНИКИ -->
+    <section id="tab-sources" class="tab">
+      <div class="header-row">
+        <h1>Источники данных</h1>
+        <button class="btn secondary" onclick="loadSources()">↻ Обновить</button>
+      </div>
+      <div class="card">
+        <h2>Подключить новый источник</h2>
+        <form id="source-form" onsubmit="createSource(event)">
+          <div class="form-grid">
+            <div class="field">
+              <label>Название</label>
+              <input id="src-name" required placeholder="Например: Reddit Python" />
+            </div>
+            <div class="field">
+              <label>Тип источника</label>
+              <select id="src-type" onchange="renderConnectorFields()"></select>
+            </div>
+            <div class="field">
+              <label>Интервал проверки (мин.)</label>
+              <input id="src-interval" type="number" min="1" max="1440" value="10" required />
+            </div>
+          </div>
+          <div id="connector-desc" class="muted" style="margin-bottom:12px;"></div>
+          <div id="connector-fields" class="form-grid"></div>
+          <button class="btn" type="submit">+ Добавить источник</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Массовый импорт VK-поставщиков (списком)</h2>
+        <form onsubmit="bulkCreateSources(event)">
+          <div class="field">
+            <label>Ссылки на страницы/группы ВК (по одной на строку, можно в формате: Название | ссылка)</label>
+            <textarea id="bulk-urls" rows="4" required placeholder="https://vk.ru/id580659386&#10;Обувь Садовод | https://vk.com/club123456"></textarea>
+          </div>
+          <div class="field" style="max-width:220px;">
+            <label>Интервал проверки (мин.)</label>
+            <input id="bulk-interval" type="number" min="1" max="1440" value="10" />
+          </div>
+          <button class="btn secondary" type="submit">📥 Импортировать списком</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Подключённые источники</h2>
+        <div id="sources-table"></div>
+      </div>
+    </section>
+
+    <!-- VK-КЛИЕНТЫ -->
+    <section id="tab-vk-clients" class="tab">
+      <div class="header-row">
+        <h1>VK-клиенты (страницы для публикации)</h1>
+        <button class="btn secondary" onclick="loadVkClients()">↻ Обновить</button>
+      </div>
+      <div class="hint">
+        💡 <b>Страница самоподключения для клиентов:</b> отправь человеку ссылку
+        <a href="/connect" target="_blank"><b><script>document.write(location.origin)</script>/connect</b></a> — там он сам войдёт через ВК, выберет нужных поставщиков и свою наценку.
+        <br />Либо на форме ниже вставь <b>всю ссылку целиком</b> из адресной строки ВК (вырезать токен вручную не нужно).
+      </div>
+      <div class="card">
+        <div class="header-row" style="margin-bottom:12px;">
+          <h2 style="margin:0;">Добавить VK-клиента</h2>
+          <a id="adm-vk-auth-link" class="btn sm" target="_blank" href="https://oauth.vk.com/authorize?client_id=6287487&amp;scope=wall,photos,offline&amp;redirect_uri=https://oauth.vk.com/blank.html&amp;display=page&amp;response_type=token&amp;v=5.199">🔑 Получить ссылку / Войти в ВК</a>
+        </div>
+        <form onsubmit="createVkClient(event)">
+          <div class="form-grid">
+            <div class="field">
+              <label>Имя клиента / Название *</label>
+              <input id="vkc-name" required placeholder="Например: Алексей (основная) или Магазин" />
+            </div>
+            <div class="field">
+              <label>Ссылка из адресной строки или токен (vk1.a...) *</label>
+              <input id="vkc-token" required placeholder="Вставьте ссылку целиком или токен" />
+            </div>
+            <div class="field">
+              <label>ID страницы / группы (опционально)</label>
+              <input id="vkc-target" placeholder="Пусто = личная страница владельца токена" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Базовая цена поставщика</label>
+              <select id="vkc-price-src">
+                <option value="retail">Штучная (розница)</option>
+                <option value="wholesale">Оптовая</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Наценка (%)</label>
+              <input id="vkc-pct" type="number" step="1" min="0" value="30" />
+            </div>
+            <div class="field">
+              <label>Фикс. наценка (₽)</label>
+              <input id="vkc-fix" type="number" step="10" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label>Округлять цену до (₽)</label>
+              <select id="vkc-round">
+                <option value="1">1 ₽ (без округления)</option>
+                <option value="10" selected>До 10 ₽</option>
+                <option value="50">До 50 ₽</option>
+                <option value="100">До 100 ₽</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Какие поставщики выкладывать клиенту</label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <label class="chip-check"><input id="vkc-all-src" type="checkbox" checked onchange="toggleVkcAllSrc()" /> Все поставщики</label>
+              <div id="vkc-sources-box" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+            </div>
+          </div>
+          <div class="field" style="flex-direction:row; align-items:center; gap:10px;">
+            <input id="vkc-autopost" type="checkbox" checked style="width:auto;" />
+            <label for="vkc-autopost" style="margin:0;">Автопостинг новых товаров на эту страницу</label>
+          </div>
+          <button class="btn" type="submit">+ Добавить VK-клиента</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Подключённые VK-клиенты</h2>
+        <div id="vk-clients-table"></div>
+      </div>
+    </section>
+
+    <!-- ЛЕНТА -->
+    <section id="tab-items" class="tab">
+      <div class="header-row">
+        <h1>Лента товаров</h1>
+        <div class="actions">
+          <select id="publish-target-client" class="admin-only" style="width:220px;" title="Кому выкладывать при нажатии кнопки в ленте">
+            <option value="">Кому: Всем активным VK-клиентам</option>
+          </select>
+          <input id="items-search" oninput="onItemsSearchInput()" placeholder="🔍 Поиск по всей базе..." style="width:200px;" />
+          <select id="items-filter-source" onchange="goToItemsPage(1)" style="width:170px;">
+            <option value="">Все источники</option>
+          </select>
+          <select id="items-per-page" onchange="goToItemsPage(1)" style="width:110px;">
+            <option value="15" selected>15 / стр.</option>
+            <option value="25">25 / стр.</option>
+            <option value="50">50 / стр.</option>
+          </select>
+          <button class="btn secondary admin-only" onclick="reparseAllItems(this)">🔄 Обновить фото и цены</button>
+          <button class="btn secondary" onclick="loadItems()">↻ Обновить</button>
+        </div>
+      </div>
+      <div id="items-display-bar" class="display-bar"></div>
+      <div class="card">
+        <div id="items-list"></div>
+        <div id="items-pagination" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border);"></div>
+      </div>
+    </section>
+
+    <!-- ЛОГИ -->
+    <section id="tab-logs" class="tab">
+      <div class="header-row">
+        <h1>Журнал публикаций в ВК</h1>
+        <button class="btn secondary" onclick="loadLogs()">↻ Обновить</button>
+      </div>
+      <div class="card" id="logs-table"></div>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section id="tab-settings" class="tab">
+      <div class="header-row">
+        <h1>Настройки парсинга и наценки по умолчанию</h1>
+      </div>
+      <div class="card">
+        <form onsubmit="saveSettings(event)">
+          <h2>Сервисный ключ ВКонтакте (для чтения источников)</h2>
+          <div class="field">
+            <label>VK Default Access Token (сервисный ключ для чтения)</label>
+            <input id="set-vk-token" type="password" placeholder="Введите новый токен или оставьте пустым, чтобы не менять" />
+            <small id="set-vk-status"></small>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+          <h2>Автоматический вход через VK ID (для /connect)</h2>
+          <div class="hint">
+            💡 Чтобы клиенты входили на <code>/connect</code> в 1 клик без копирования ссылок: зайдите в <code>id.vk.com/business/go</code> → создайте приложение <b>VK ID</b> для сайта → укажите Redirect URL <code>http://127.0.0.1:8000/auth/vk/callback</code> и вставьте ID приложения ниже.
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>VK ID App ID (для /auth/vk/login)</label>
+              <input id="vk-id-app-id" placeholder="Например: 54955643" />
+            </div>
+            <div class="field">
+              <label>Redirect URL (должен совпадать с кабинетом VK ID)</label>
+              <input id="vk-id-redirect" placeholder="http://127.0.0.1:8000/auth/vk/callback" />
+            </div>
+            <div class="field">
+              <label>Запрашиваемые права (scope)</label>
+              <input id="vk-id-scope" placeholder="vkid.personal_info wall photos" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label>VK App ID для ручного режима в админке</label>
+              <input id="vk-oauth-cid" placeholder="6287487 или ID вашего приложения" />
+            </div>
+            <div class="field">
+              <label>VK ID супер-админов (через запятую)</label>
+              <input id="vk-superadmins" placeholder="456928691" />
+            </div>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+          <h2>Наценка по умолчанию (для предпросмотра в ленте)</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label>Базовая цена поставщика</label>
+              <select id="vk-price-src">
+                <option value="retail">Штучная (розница)</option>
+                <option value="wholesale">Оптовая</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Наценка (%)</label>
+              <input id="vk-markup-pct" type="number" step="1" min="0" value="30" />
+            </div>
+            <div class="field">
+              <label>Фикс. наценка (₽)</label>
+              <input id="vk-markup-fix" type="number" step="10" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label>Округлять цену до (₽)</label>
+              <select id="vk-round-step">
+                <option value="1">Без округления (1 ₽)</option>
+                <option value="10">До 10 ₽</option>
+                <option value="50">До 50 ₽</option>
+                <option value="100">До 100 ₽</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn" type="submit">💾 Сохранить настройки</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ЛИЧНЫЕ НАСТРОЙКИ ПОЛЬЗОВАТЕЛЯ -->
+    <section id="tab-my-settings" class="tab">
+      <div class="header-row">
+        <h1>Мои настройки</h1>
+      </div>
+      <div class="card">
+        <form onsubmit="saveMySettings(event)">
+          <h2>Какие поставщики показывать и выкладывать</h2>
+          <div class="field">
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <label class="chip-check"><input id="my-all-src" type="checkbox" checked onchange="toggleMyAllSrc()" /> Все активные поставщики</label>
+              <div id="my-sources-box" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+            </div>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+          <h2>Моя наценка</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label>Базовая цена поставщика</label>
+              <select id="my-price-src">
+                <option value="retail">Штучная (розница)</option>
+                <option value="wholesale">Оптовая</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Наценка (%)</label>
+              <input id="my-pct" type="number" min="0" step="1" value="30" />
+            </div>
+            <div class="field">
+              <label>Фикс. наценка (₽)</label>
+              <input id="my-fix" type="number" min="0" step="10" value="0" />
+            </div>
+            <div class="field">
+              <label>Округлять цену до (₽)</label>
+              <select id="my-round">
+                <option value="1">1 ₽ (без округления)</option>
+                <option value="10" selected>До 10 ₽</option>
+                <option value="50">До 50 ₽</option>
+                <option value="100">До 100 ₽</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="flex-direction:row; align-items:center; gap:10px;">
+            <input id="my-autopost" type="checkbox" checked style="width:auto;" />
+            <label for="my-autopost" style="margin:0;">Автопостинг новых товаров на мою страницу ВК</label>
+          </div>
+          <button class="btn" type="submit">💾 Сохранить мои настройки</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  let currentUser = { authenticated: false, is_admin: false, role: "guest", client: null };
+  let connectorsCache = [];
+  let sourcesCache = [];
+  let destinationsCache = [];
+  let dashItemsCache = [];
+  let itemsCache = [];
+
+  const DEFAULT_VIEW_CFG = {
+    showSource: true,
+    showTitle: true,
+    showAuthor: false,
+    showDate: true,
+    dedupTitle: true,
+    textMode: "short", // hidden | short | medium | full
+  };
+  let viewCfg = (() => {
+    try {
+      return { ...DEFAULT_VIEW_CFG, ...JSON.parse(localStorage.getItem("omniparser_view_cfg") || "{}") };
+    } catch { return { ...DEFAULT_VIEW_CFG }; }
+  })();
+
+  function saveViewCfg() {
+    localStorage.setItem("omniparser_view_cfg", JSON.stringify(viewCfg));
+    rerenderItems();
+    if (dashItemsCache.length) {
+      document.getElementById("dash-items").innerHTML = renderItemsTable(dashItemsCache);
+    }
+  }
+
+  function renderDisplayBar() {
+    const bar = document.getElementById("items-display-bar");
+    if (!bar) return;
+    bar.innerHTML = `
+      <span class="muted" style="font-weight:600;">Отображать:</span>
+      <label class="chip-check"><input type="checkbox" ${viewCfg.showSource ? "checked" : ""} onchange="viewCfg.showSource=this.checked;saveViewCfg()" /> Источник</label>
+      <label class="chip-check"><input type="checkbox" ${viewCfg.showTitle ? "checked" : ""} onchange="viewCfg.showTitle=this.checked;saveViewCfg()" /> Заголовок</label>
+      <label class="chip-check"><input type="checkbox" ${viewCfg.showAuthor ? "checked" : ""} onchange="viewCfg.showAuthor=this.checked;saveViewCfg()" /> Автор</label>
+      <label class="chip-check"><input type="checkbox" ${viewCfg.showDate ? "checked" : ""} onchange="viewCfg.showDate=this.checked;saveViewCfg()" /> Дата</label>
+      <label class="chip-check"><input type="checkbox" ${viewCfg.dedupTitle ? "checked" : ""} onchange="viewCfg.dedupTitle=this.checked;saveViewCfg()" /> Без дубля заголовка</label>
+      <span class="muted" style="margin-left:auto;">Текст:</span>
+      <select style="width:auto; padding:4px 8px;" onchange="viewCfg.textMode=this.value;saveViewCfg()">
+        <option value="short" ${viewCfg.textMode === "short" ? "selected" : ""}>Коротко (120)</option>
+        <option value="medium" ${viewCfg.textMode === "medium" ? "selected" : ""}>Средне (260)</option>
+        <option value="full" ${viewCfg.textMode === "full" ? "selected" : ""}>Полностью</option>
+        <option value="hidden" ${viewCfg.textMode === "hidden" ? "selected" : ""}>Скрыть</option>
+      </select>
+    `;
+  }
+
+  function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, s => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[s]));
+  }
+
+  function toast(msg, isErr = false) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.borderColor = isErr ? "var(--err)" : "var(--ok)";
+    el.classList.add("show");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+  }
+
+  async function api(url, opts = {}) {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+      ...opts
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `Ошибка ${res.status}`);
+    return data;
+  }
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      const tab = btn.dataset.tab;
+      document.getElementById(`tab-${tab}`).classList.add("active");
+      refreshTab(tab);
+    });
+  });
+
+  async function refreshTab(tab) {
+    if (tab === "dashboard" && currentUser.is_admin) { await loadStats(); await loadDashItems(); }
+    if (tab === "sources" && currentUser.is_admin) { await loadConnectors(); await loadSources(); }
+    if (tab === "vk-clients" && currentUser.is_admin) { await loadSources(); await loadVkClients(); }
+    if (tab === "items") {
+      if (currentUser.is_admin) { await loadSources(); await loadVkClients(); }
+      else { await loadUserSourcesDropdown(); }
+      await loadItems();
+    }
+    if (tab === "logs") { await loadLogs(); }
+    if (tab === "my-settings") { await loadMySettings(); }
+    if (tab === "settings" && currentUser.is_admin) { await loadSettings(); }
+  }
+
+  async function loadUserSourcesDropdown() {
+    const list = await api("/api/user/sources");
+    const filterSel = document.getElementById("items-filter-source");
+    if (filterSel) {
+      const cur = filterSel.value;
+      filterSel.innerHTML = `<option value="">Все доступные поставщики</option>` +
+        list.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+      filterSel.value = cur;
+    }
+  }
+
+  async function loadStats() {
+    const s = await api("/api/stats");
+    const cards = [
+      ["Источники", `${s.sources_active} / ${s.sources_total}`],
+      ["VK-клиенты", `${s.vk_clients_active} / ${s.vk_clients_total}`],
+      ["Собрано товаров", s.items_total],
+      ["Выложено в ВК", s.vk_posted_total],
+      ["Ошибок в ВК", s.vk_failed_total],
+    ];
+    document.getElementById("stats-grid").innerHTML = cards.map(([l, v]) => `
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">${l}</div>
+        <div class="stat-val">${v}</div>
+      </div>
+    `).join("");
+  }
+
+  async function loadDashItems() {
+    dashItemsCache = await api("/api/items?limit=10");
+    document.getElementById("dash-items").innerHTML = renderItemsTable(dashItemsCache);
+  }
+
+  async function loadConnectors() {
+    if (!connectorsCache.length) {
+      connectorsCache = await api("/api/connectors");
+      const sel = document.getElementById("src-type");
+      sel.innerHTML = connectorsCache.map(c => `<option value="${esc(c.type_name)}">${esc(c.display_name)}</option>`).join("");
+    }
+    renderConnectorFields();
+  }
+
+  function renderConnectorFields() {
+    const type = document.getElementById("src-type").value;
+    const meta = connectorsCache.find(c => c.type_name === type);
+    if (!meta) return;
+    document.getElementById("connector-desc").textContent = meta.description || "";
+    const container = document.getElementById("connector-fields");
+    container.innerHTML = meta.config_fields.map(f => {
+      const id = `cfg-${f.key}`;
+      let inputHtml = "";
+      if (f.field_type === "select") {
+        inputHtml = `<select id="${id}" ${f.required ? "required" : ""}>
+          ${(f.options || []).map(o => `<option value="${esc(o)}" ${o === f.default ? "selected" : ""}>${esc(o)}</option>`).join("")}
+        </select>`;
+      } else if (f.field_type === "textarea") {
+        inputHtml = `<textarea id="${id}" rows="2" placeholder="${esc(f.placeholder || "")}">${esc(f.default || "")}</textarea>`;
+      } else {
+        const t = f.field_type === "password" ? "password" : (f.field_type === "number" ? "number" : "text");
+        inputHtml = `<input id="${id}" type="${t}" value="${esc(f.default ?? "")}" placeholder="${esc(f.placeholder || "")}" ${f.required ? "required" : ""} />`;
+      }
+      return `<div class="field">
+        <label>${esc(f.label)}${f.required ? " *" : ""}</label>
+        ${inputHtml}
+        ${f.help_text ? `<small>${esc(f.help_text)}</small>` : ""}
+      </div>`;
+    }).join("");
+  }
+
+  async function createSource(e) {
+    e.preventDefault();
+    const type = document.getElementById("src-type").value;
+    const meta = connectorsCache.find(c => c.type_name === type);
+    const config = {};
+    for (const f of meta.config_fields) {
+      const el = document.getElementById(`cfg-${f.key}`);
+      if (!el) continue;
+      config[f.key] = f.field_type === "number" && el.value !== "" ? Number(el.value) : el.value;
+    }
+    try {
+      await api("/api/sources", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("src-name").value,
+          connector_type: type,
+          interval_minutes: Number(document.getElementById("src-interval").value || 10),
+          config
+        })
+      });
+      e.target.reset();
+      renderConnectorFields();
+      toast("Источник добавлен!");
+      await loadSources();
+    } catch (err) { toast(err.message, true); }
+  }
+
+  async function loadSources() {
+    sourcesCache = await api("/api/sources");
+    const routeSel = document.getElementById("route-source");
+    if (routeSel) {
+      routeSel.innerHTML = sourcesCache.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.connector_type)})</option>`).join("");
+    }
+    const filterSel = document.getElementById("items-filter-source");
+    if (filterSel) {
+      const cur = filterSel.value;
+      filterSel.innerHTML = `<option value="">Все источники</option>` +
+        sourcesCache.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+      filterSel.value = cur;
+    }
+
+    const wrap = document.getElementById("sources-table");
+    if (!sourcesCache.length) {
+      wrap.innerHTML = `<div class="muted">Источников пока нет. Добавьте первый выше.</div>`;
+      return;
+    }
+    wrap.innerHTML = `<table>
+      <thead><tr><th>Источник</th><th>Тип</th><th>Интервал</th><th>Статус</th><th>Записей</th><th>Действия</th></tr></thead>
+      <tbody>
+        ${sourcesCache.map(s => `<tr>
+          <td><b>${esc(s.name)}</b><div class="muted">${esc(JSON.stringify(s.config))}</div></td>
+          <td><span class="badge info">${esc(s.connector_type)}</span></td>
+          <td>${s.interval_minutes} мин.</td>
+          <td>
+            <span class="badge ${s.last_status}">${esc(s.last_status)}</span>
+            ${s.last_error ? `<div class="muted" style="color:#fca5a5;">${esc(s.last_error)}</div>` : ""}
+          </td>
+          <td>${s.items_count}</td>
+          <td class="actions">
+            <button class="btn sm" onclick="runSource(${s.id}, this)">▶ Запуск</button>
+            <button class="btn sm secondary" onclick="toggleSource(${s.id}, ${!s.is_active})">${s.is_active ? "Пауза" : "Включить"}</button>
+            <button class="btn sm danger" onclick="deleteSource(${s.id})">Удалить</button>
+          </td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`;
+  }
+
+  async function runSource(id, btn) {
+    btn.disabled = true;
+    try {
+      const r = await api(`/api/sources/${id}/run`, { method: "POST" });
+      if (!r.ok) throw new Error(r.error || "Ошибка запуска");
+      toast(`Готово: получено ${r.fetched}, новых ${r.new_items}, выложено в ВК ${r.vk_posted || 0}`);
+      await loadSources();
+      await loadStats();
+    } catch (err) { toast(err.message, true); await loadSources(); }
+    finally { btn.disabled = false; }
+  }
+
+  async function runAllSources(btn) {
+    btn.disabled = true;
+    try {
+      const r = await api("/api/sources/run-all", { method: "POST" });
+      toast(`Проверено источников: ${r.results.length}`);
+      await loadStats();
+      await loadDashItems();
+    } catch (err) { toast(err.message, true); }
+    finally { btn.disabled = false; }
+  }
+
+  async function toggleSource(id, is_active) {
+    await api(`/api/sources/${id}`, { method: "PATCH", body: JSON.stringify({ is_active }) });
+    await loadSources();
+  }
+
+  async function deleteSource(id) {
+    if (!confirm("Удалить источник и его историю?")) return;
+    await api(`/api/sources/${id}`, { method: "DELETE" });
+    toast("Источник удалён");
+    await loadSources();
+  }
+
+  async function bulkCreateSources(e) {
+    e.preventDefault();
+    try {
+      const r = await api("/api/sources/bulk", {
+        method: "POST",
+        body: JSON.stringify({
+          urls_text: document.getElementById("bulk-urls").value,
+          interval_minutes: Number(document.getElementById("bulk-interval").value || 10),
+        })
+      });
+      e.target.reset();
+      toast(`Добавлено источников: ${r.created}, пропущено дублей: ${r.skipped}`);
+      await loadSources();
+    } catch (err) { toast(err.message, true); }
+  }
+
+  let vkClientsCache = [];
+
+  function renderVkcSourcesBox() {
+    const box = document.getElementById("vkc-sources-box");
+    if (!box) return;
+    box.innerHTML = sourcesCache.map(s => `
+      <label class="chip-check">
+        <input type="checkbox" class="vkc-src-cb" value="${s.id}" onchange="onVkcSrcChange()" />
+        ${esc(s.name)}
+      </label>
+    `).join("");
+  }
+
+  function toggleVkcAllSrc() {
+    if (document.getElementById("vkc-all-src").checked) {
+      document.querySelectorAll(".vkc-src-cb").forEach(cb => cb.checked = false);
+    }
+  }
+
+  function onVkcSrcChange() {
+    const any = Array.from(document.querySelectorAll(".vkc-src-cb")).some(cb => cb.checked);
+    document.getElementById("vkc-all-src").checked = !any;
+  }
+
+  async function loadVkClients() {
+    renderVkcSourcesBox();
+    try {
+      const cfg = await api("/api/public/config");
+      const link = document.getElementById("adm-vk-auth-link");
+      if (link && cfg.vk_oauth_client_id) {
+        link.href = `https://oauth.vk.com/authorize?client_id=${encodeURIComponent(cfg.vk_oauth_client_id)}&scope=wall,photos,offline&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=token&v=5.199`;
+      }
+    } catch {}
+    vkClientsCache = await api("/api/vk-clients");
+    const pubSel = document.getElementById("publish-target-client");
+    if (pubSel) {
+      const cur = pubSel.value;
+      pubSel.innerHTML = `<option value="">Кому: Всем активным VK-клиентам</option>` +
+        vkClientsCache.filter(c => c.is_active).map(c => `<option value="${c.id}">Кому: ${esc(c.name)} (+${c.markup_percent}%)</option>`).join("");
+      pubSel.value = cur;
+    }
+
+    const wrap = document.getElementById("vk-clients-table");
+    if (!wrap) return;
+    if (!vkClientsCache.length) {
+      wrap.innerHTML = `<div class="muted">VK-клиентов пока нет. Добавьте первого выше.</div>`;
+      return;
+    }
+    wrap.innerHTML = `<table>
+      <thead><tr><th>Пользователь</th><th>Роль</th><th>Поставщики</th><th>Наценка</th><th>Автопост</th><th>Статус</th><th>Действия</th></tr></thead>
+      <tbody>
+        ${vkClientsCache.map(c => {
+          const sids = c.source_ids || [];
+          const srcLabel = sids.length ? `Выбрано: ${sids.length}` : "Все поставщики";
+          const isAdm = c.role === "admin";
+          return `<tr>
+          <td><b>${esc(c.name)}</b><div class="muted">${c.vk_user_id ? `id${esc(c.vk_user_id)} • ` : ""}${esc(c.token_masked)}${c.target_owner_id ? ` • ${esc(c.target_owner_id)}` : ""}</div></td>
+          <td><span class="badge ${isAdm ? "info" : "idle"}">${isAdm ? "👑 админ" : "user"}</span></td>
+          <td class="muted">${srcLabel}</td>
+          <td>
+            <div>${c.price_source === "wholesale" ? "Опт" : "Розница"} + ${c.markup_percent}% ${c.markup_fixed ? `+ ${c.markup_fixed} ₽` : ""}</div>
+            <div class="muted">округление до ${c.round_step} ₽</div>
+          </td>
+          <td>
+            <button class="btn sm ${c.autopost_enabled ? "" : "secondary"}" onclick="toggleVkClient(${c.id}, {autopost_enabled: ${!c.autopost_enabled}})">
+              ${c.autopost_enabled ? "Авто: ВКЛ" : "Авто: ВЫКЛ"}
+            </button>
+          </td>
+          <td><span class="badge ${c.is_active ? "ok" : "idle"}">${c.is_active ? "активен" : "выкл"}</span></td>
+          <td class="actions">
+            <button class="btn sm secondary" onclick="toggleVkClient(${c.id}, {role: '${isAdm ? "user" : "admin"}'})">${isAdm ? "Снять админа" : "👑 Админ"}</button>
+            <button class="btn sm secondary" onclick="verifyVkClient(${c.id})">✔ Проверить</button>
+            <button class="btn sm secondary" onclick="toggleVkClient(${c.id}, {is_active: ${!c.is_active}})">${c.is_active ? "Выкл" : "Вкл"}</button>
+            <button class="btn sm danger" onclick="deleteVkClient(${c.id})">Удалить</button>
+          </td>
+        </tr>`;
+        }).join("")}
+      </tbody>
+    </table>`;
+  }
+
+  async function createVkClient(e) {
+    e.preventDefault();
+    const sids = document.getElementById("vkc-all-src").checked
+      ? []
+      : Array.from(document.querySelectorAll(".vkc-src-cb:checked")).map(cb => Number(cb.value));
+    try {
+      await api("/api/vk-clients", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("vkc-name").value,
+          access_token: document.getElementById("vkc-token").value,
+          target_owner_id: document.getElementById("vkc-target").value,
+          price_source: document.getElementById("vkc-price-src").value,
+          markup_percent: Number(document.getElementById("vkc-pct").value || 0),
+          markup_fixed: Number(document.getElementById("vkc-fix").value || 0),
+          round_step: Number(document.getElementById("vkc-round").value || 10),
+          autopost_enabled: document.getElementById("vkc-autopost").checked,
+          source_ids: sids,
+        })
+      });
+      e.target.reset();
+      toast("VK-клиент добавлен!");
+      await loadVkClients();
+    } catch (err) { toast(err.message, true); }
+  }
+
+  async function verifyVkClient(id) {
+    try {
+      const r = await api(`/api/vk-clients/${id}/verify`, { method: "POST" });
+      toast(`Токен рабочий! Аккаунт: ${r.full_name} (id${r.user_id})`);
+    } catch (err) { toast(err.message, true); }
+  }
+
+  async function toggleVkClient(id, patch) {
+    await api(`/api/vk-clients/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+    await loadVkClients();
+  }
+
+  async function deleteVkClient(id) {
+    if (!confirm("Удалить VK-клиента?")) return;
+    await api(`/api/vk-clients/${id}`, { method: "DELETE" });
+    toast("VK-клиент удалён");
+    await loadVkClients();
+  }
+
+  function parseDateUtc(dt) {
+    if (!dt) return new Date();
+    const s = String(dt);
+    const hasTz = s.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(s);
+    return new Date(hasTz ? s : s + "Z");
+  }
+
+  function formatTimeAgo(dt) {
+    const d = parseDateUtc(dt);
+    const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    if (diffSec < 5) return "только что";
+    if (diffSec < 60) return `${diffSec} сек. назад`;
+    const min = Math.floor(diffSec / 60);
+    if (min < 60) return `${min} мин. назад`;
+    const hrs = Math.floor(min / 60);
+    if (hrs < 24) return `${hrs} ч. назад`;
+    const days = Math.floor(hrs / 24);
+    if (days < 30) return `${days} дн. назад`;
+    const months = Math.floor(days / 30);
+    if (months < 12) return `${months} мес. назад`;
+    const years = Math.floor(months / 12);
+    return `${years} г. назад`;
+  }
+
+  function renderItemsTable(items) {
+    if (!items.length) return `<div class="muted">Записей пока нет.</div>`;
+    const maxLenMap = { hidden: 0, short: 120, medium: 260, full: 4000 };
+    const maxLen = maxLenMap[viewCfg.textMode] ?? 120;
+
+    return `<table>
+      <thead><tr>
+        ${viewCfg.showSource ? "<th>Источник</th>" : ""}
+        <th>Фото</th>
+        <th>Пост (3 пункта с наценкой)</th>
+        ${viewCfg.showAuthor ? "<th>Автор</th>" : ""}
+        ${viewCfg.showDate ? "<th>Дата</th>" : ""}
+        <th>Публикация</th>
+      </tr></thead>
+      <tbody>
+        ${items.map(it => {
+          const imgs = it.images || [];
+          const thumbHtml = imgs.length
+            ? `<div style="position:relative; width:64px; height:64px; flex-shrink:0;">
+                <a href="${esc(imgs[0])}" target="_blank">
+                  <img src="${esc(imgs[0])}" style="width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" />
+                </a>
+                ${imgs.length > 1 ? `<span class="badge info" style="position:absolute; bottom:3px; right:3px; font-size:10px; padding:1px 5px;">+${imgs.length - 1}</span>` : ""}
+              </div>`
+            : `<div class="muted" style="width:64px; height:64px; display:flex; align-items:center; justify-content:center; border:1px dashed var(--border); border-radius:8px; font-size:11px;">нет фото</div>`;
+
+          const dt = it.published_at || it.fetched_at;
+          const postLines = it.formatted_post || `Товар: ${it.product_name || "Товар"}\nРазмеры: ${it.sizes || "Уточняйте"}\nЦена: ${it.final_price ? it.final_price + " ₽" : "Уточняйте"}`;
+          const baseHint = it.base_price ? ` <span class="muted">(база: ${it.base_price} ₽)</span>` : "";
+
+          return `<tr>
+            ${viewCfg.showSource ? `<td><span class="badge info">${esc(it.source_name)}</span></td>` : ""}
+            <td style="width:76px;">${thumbHtml}</td>
+            <td>
+              <div style="white-space:pre-line; font-weight:500;">${esc(postLines)}</div>
+              <div style="margin-top:4px;">${baseHint} ${it.url ? `<a class="muted" href="${esc(it.url)}" target="_blank">оригинал ↗</a>` : ""}</div>
+            </td>
+            ${viewCfg.showAuthor ? `<td class="muted">${esc(it.author || "—")}</td>` : ""}
+            ${viewCfg.showDate ? `<td class="muted" style="white-space:nowrap;">
+              <div style="color:var(--text); font-weight:500;">${formatTimeAgo(dt)}</div>
+              <div style="font-size:11px; margin-top:2px;">${parseDateUtc(dt).toLocaleString("ru-RU")}</div>
+            </td>` : ""}
+            <td style="white-space:nowrap;">
+              ${it.vk_post_url
+                ? `<a class="badge ok" href="${esc(it.vk_post_url)}" target="_blank">✅ В ВК ↗</a>`
+                : `<button class="btn sm" onclick="publishToVk(${it.id}, this)">📤 Выложить в ВК</button>`}
+            </td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>`;
+  }
+
+  async function publishToVk(itemId, btn) {
+    btn.disabled = true;
+    try {
+      let res;
+      if (currentUser.is_admin) {
+        const rawCid = document.getElementById("publish-target-client")?.value || "";
+        const payload = rawCid ? { client_id: Number(rawCid) } : {};
+        res = await api(`/api/items/${itemId}/publish-vk`, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+      } else {
+        res = await api(`/api/user/items/${itemId}/publish-vk`, {
+          method: "POST",
+          body: JSON.stringify({})
+        });
+      }
+      toast(`Выложено в ВК! Успешно: ${res.posted || 1}, ошибок: ${res.failed || 0}`);
+      await loadItems();
+      if (currentUser.is_admin && dashItemsCache.length) await loadDashItems();
+    } catch (err) { toast(err.message, true); }
+    finally { btn.disabled = false; }
+  }
+
+  async function reparseAllItems(btn) {
+    btn.disabled = true;
+    try {
+      const res = await api("/api/items/reparse-all", { method: "POST" });
+      toast(`Обновлено записей: ${res.updated}`);
+      await loadItems();
+      await loadDashItems();
+    } catch (err) { toast(err.message, true); }
+    finally { btn.disabled = false; }
+  }
+
+  let itemsPage = 1;
+  let itemsTotalPages = 1;
+  let itemsTotalCount = 0;
+
+  function rerenderItems() {
+    const listEl = document.getElementById("items-list");
+    if (listEl) listEl.innerHTML = renderItemsTable(itemsCache);
+  }
+
+  function onItemsSearchInput() {
+    clearTimeout(window._itemsSearchTimer);
+    window._itemsSearchTimer = setTimeout(() => goToItemsPage(1), 280);
+  }
+
+  function goToItemsPage(p) {
+    itemsPage = Math.max(1, p);
+    loadItems();
+  }
+
+  function renderPagination() {
+    const wrap = document.getElementById("items-pagination");
+    if (!wrap) return;
+    if (!itemsTotalCount) {
+      wrap.innerHTML = "";
+      return;
+    }
+    const perPage = Number(document.getElementById("items-per-page")?.value || 15);
+    const from = (itemsPage - 1) * perPage + 1;
+    const to = Math.min(itemsPage * perPage, itemsTotalCount);
+
+    let btns = `<button class="btn sm secondary" ${itemsPage <= 1 ? "disabled" : ""} onclick="goToItemsPage(${itemsPage - 1})">← Назад</button>`;
+    const startP = Math.max(1, itemsPage - 2);
+    const endP = Math.min(itemsTotalPages, itemsPage + 2);
+    if (startP > 1) {
+      btns += `<button class="btn sm secondary" onclick="goToItemsPage(1)">1</button>`;
+      if (startP > 2) btns += `<span class="muted">…</span>`;
+    }
+    for (let p = startP; p <= endP; p++) {
+      btns += `<button class="btn sm ${p === itemsPage ? "" : "secondary"}" onclick="goToItemsPage(${p})">${p}</button>`;
+    }
+    if (endP < itemsTotalPages) {
+      if (endP < itemsTotalPages - 1) btns += `<span class="muted">…</span>`;
+      btns += `<button class="btn sm secondary" onclick="goToItemsPage(${itemsTotalPages})">${itemsTotalPages}</button>`;
+    }
+    btns += `<button class="btn sm secondary" ${itemsPage >= itemsTotalPages ? "disabled" : ""} onclick="goToItemsPage(${itemsPage + 1})">Вперёд →</button>`;
+
+    wrap.innerHTML = `
+      <div class="muted">Показано <b>${from}–${to}</b> из <b>${itemsTotalCount}</b> записей (стр. ${itemsPage} из ${itemsTotalPages})</div>
+      <div class="actions">${btns}</div>
+    `;
+  }
+
+  async function loadItems() {
+    renderDisplayBar();
+    const sid = document.getElementById("items-filter-source").value;
+    const perPage = Number(document.getElementById("items-per-page")?.value || 15);
+    const search = (document.getElementById("items-search")?.value || "").trim();
+    const params = new URLSearchParams({
+      page: String(itemsPage),
+      per_page: String(perPage),
+    });
+    if (sid) params.set("source_id", sid);
+    if (search) params.set("search", search);
+
+    const endpoint = currentUser.is_admin ? "/api/items/paged" : "/api/user/items";
+    const data = await api(`${endpoint}?${params.toString()}`);
+    itemsCache = data.items || [];
+    itemsPage = data.page || 1;
+    itemsTotalPages = data.pages || 1;
+    itemsTotalCount = data.total || 0;
+    rerenderItems();
+    renderPagination();
+  }
+
+  async function loadLogs() {
+    const endpoint = currentUser.is_admin ? "/api/logs?limit=60" : "/api/user/logs?limit=60";
+    const logs = await api(endpoint);
+    const wrap = document.getElementById("logs-table");
+    if (!logs.length) {
+      wrap.innerHTML = `<div class="muted">Публикаций пока не было.</div>`;
+      return;
+    }
+    wrap.innerHTML = `<table>
+      <thead><tr><th>Время</th><th>VK-клиент</th><th>Товар</th><th>Статус</th></tr></thead>
+      <tbody>
+        ${logs.map(l => `<tr>
+          <td class="muted">${parseDateUtc(l.published_at).toLocaleString("ru-RU")}</td>
+          <td>${esc(l.client_name)}</td>
+          <td>
+            ${l.post_url ? `<a href="${esc(l.post_url)}" target="_blank">${esc(l.item_title || `#${l.item_id}`)} ↗</a>` : esc(l.item_title || `#${l.item_id}`)}
+          </td>
+          <td>
+            <span class="badge ${l.status === "posted" ? "ok" : "error"}">${esc(l.status)}</span>
+            ${l.error ? `<div class="muted" style="color:#fca5a5;">${esc(l.error)}</div>` : ""}
+          </td>
+        </tr>`).join("")}
+      </tbody>
+    </table>`;
+  }
+
+  async function loadSettings() {
+    const s = await api("/api/settings");
+    document.getElementById("set-vk-status").textContent = s.vk_default_token_set
+      ? `Текущий токен задан (${s.vk_default_token_masked})`
+      : "Токен не задан";
+
+    const vp = s.vk_post_config || {};
+    document.getElementById("vk-id-app-id").value = vp.vk_id_app_id || "";
+    document.getElementById("vk-id-redirect").value = vp.vk_id_redirect_uri || "http://127.0.0.1:8000/auth/vk/callback";
+    document.getElementById("vk-id-scope").value = vp.vk_id_scope || "vkid.personal_info";
+    document.getElementById("vk-oauth-cid").value = vp.vk_oauth_client_id || "6287487";
+    document.getElementById("vk-superadmins").value = vp.superadmin_vk_ids || "456928691";
+    document.getElementById("vk-price-src").value = vp.price_source || "retail";
+    document.getElementById("vk-markup-pct").value = vp.markup_percent ?? 30;
+    document.getElementById("vk-markup-fix").value = vp.markup_fixed ?? 0;
+    document.getElementById("vk-round-step").value = String(vp.round_step ?? 10);
+  }
+
+  async function saveSettings(e) {
+    e.preventDefault();
+    const payload = {
+      vk_post_config: {
+        vk_id_app_id: document.getElementById("vk-id-app-id").value.trim(),
+        vk_id_redirect_uri: document.getElementById("vk-id-redirect").value.trim() || "http://127.0.0.1:8000/auth/vk/callback",
+        vk_id_scope: document.getElementById("vk-id-scope").value.trim() || "vkid.personal_info",
+        vk_oauth_client_id: document.getElementById("vk-oauth-cid").value.trim() || "6287487",
+        superadmin_vk_ids: document.getElementById("vk-superadmins").value.trim() || "456928691",
+        price_source: document.getElementById("vk-price-src").value,
+        markup_percent: Number(document.getElementById("vk-markup-pct").value || 0),
+        markup_fixed: Number(document.getElementById("vk-markup-fix").value || 0),
+        round_step: Number(document.getElementById("vk-round-step").value || 10),
+      }
+    };
+    const vk = document.getElementById("set-vk-token").value.trim();
+    if (vk) payload.vk_default_token = vk;
+    try {
+      await api("/api/settings", { method: "PUT", body: JSON.stringify(payload) });
+      document.getElementById("set-vk-token").value = "";
+      toast("Настройки сохранены!");
+      await loadSettings();
+    } catch (err) { toast(err.message, true); }
+  }
+
+  // ---------- Личные настройки пользователя ----------
+
+  function toggleMyAllSrc() {
+    if (document.getElementById("my-all-src").checked) {
+      document.querySelectorAll(".my-src-cb").forEach(cb => cb.checked = false);
+    }
+  }
+
+  function onMySrcChange() {
+    const any = Array.from(document.querySelectorAll(".my-src-cb")).some(cb => cb.checked);
+    document.getElementById("my-all-src").checked = !any;
+  }
+
+  async function loadMySettings() {
+    const [me, srcs] = await Promise.all([api("/api/public/me"), api("/api/user/sources")]);
+    const cl = me.client || {};
+    document.getElementById("my-price-src").value = cl.price_source || "retail";
+    document.getElementById("my-pct").value = cl.markup_percent ?? 30;
+    document.getElementById("my-fix").value = cl.markup_fixed ?? 0;
+    document.getElementById("my-round").value = String(cl.round_step ?? 10);
+    document.getElementById("my-autopost").checked = !!cl.autopost_enabled;
+
+    const selected = new Set(cl.source_ids || []);
+    document.getElementById("my-all-src").checked = selected.size === 0;
+    document.getElementById("my-sources-box").innerHTML = srcs.map(s => `
+      <label class="chip-check">
+        <input type="checkbox" class="my-src-cb" value="${s.id}" ${selected.has(s.id) ? "checked" : ""} onchange="onMySrcChange()" />
+        ${esc(s.name)}
+      </label>
+    `).join("");
+  }
+
+  async function saveMySettings(e) {
+    e.preventDefault();
+    const sids = document.getElementById("my-all-src").checked
+      ? []
+      : Array.from(document.querySelectorAll(".my-src-cb:checked")).map(cb => Number(cb.value));
+    try {
+      await api("/api/public/me/save", {
+        method: "POST",
+        body: JSON.stringify({
+          price_source: document.getElementById("my-price-src").value,
+          markup_percent: Number(document.getElementById("my-pct").value || 0),
+          markup_fixed: Number(document.getElementById("my-fix").value || 0),
+          round_step: Number(document.getElementById("my-round").value || 10),
+          autopost_enabled: document.getElementById("my-autopost").checked,
+          source_ids: sids,
+        })
+      });
+      toast("Ваши настройки сохранены!");
+    } catch (err) { toast(err.message, true); }
+  }
+
+  function renderSidebarUser() {
+    const box = document.getElementById("sidebar-user");
+    if (!box) return;
+    const cl = currentUser.client || {};
+    const badge = currentUser.is_admin
+      ? `<span class="badge info">👑 Супер-админ</span>`
+      : `<span class="badge ok">👤 Пользователь</span>`;
+    box.innerHTML = `
+      <div style="font-weight:600; margin-bottom:4px;">${esc(cl.name || "Пользователь")}</div>
+      <div style="margin-bottom:8px;">${badge}</div>
+      ${!currentUser.local_admin ? `<form method="post" action="/api/public/logout" style="margin:0;"><button class="btn sm secondary" style="width:100%;" type="submit">Выйти</button></form>` : `<div class="muted">Локальный доступ</div>`}
+    `;
+  }
+
+  async function initApp() {
+    try {
+      currentUser = await api("/api/public/me");
+    } catch {
+      location.replace("/connect");
+      return;
+    }
+    if (!currentUser.authenticated) {
+      location.replace("/connect");
+      return;
+    }
+
+    renderSidebarUser();
+
+    if (currentUser.is_admin) {
+      document.querySelectorAll(".admin-only").forEach(el => el.style.display = "");
+      document.querySelectorAll(".user-only").forEach(el => el.style.display = "none");
+      refreshTab("dashboard");
+    } else {
+      document.querySelectorAll(".admin-only").forEach(el => el.style.display = "none");
+      document.querySelectorAll(".user-only").forEach(el => el.style.display = "");
+      // Переключаем обычного пользователя сразу на Ленту товаров
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      const itemsBtn = document.querySelector('.nav-btn[data-tab="items"]');
+      if (itemsBtn) itemsBtn.classList.add("active");
+      document.getElementById("tab-items").classList.add("active");
+      refreshTab("items");
+    }
+  }
+
+  // Начальная загрузка
+  initApp();
+</script>
+</body>
+</html>
